@@ -274,7 +274,7 @@
 </div>
 
 <script>
-  // Load Image for Canvas Background Gameplay (Full Screen Size)
+  // Load Image for Canvas Fullscreen Background
   const splashImg = new Image();
   splashImg.src = 'splash.png';
 
@@ -361,16 +361,16 @@
   }
 
   function renderField() {
-    // Outfield Grass
-    ctx.fillStyle = "#2e7d32";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // --- FULL SCREEN BACKGROUND SPLASH IMAGE (Transparent) ---
-    if (splashImg.complete) {
+    // 1. FULL SCREEN BACKGROUND SPLASH IMAGE (T-stretcha 3la l-canvas kaml)
+    if (splashImg.complete && splashImg.naturalWidth !== 0) {
       ctx.save();
-      ctx.globalAlpha = 0.20; // 20% opacity bach tban khfifa w matgh6iuch 3la l-la3b
+      ctx.globalAlpha = 0.30; // 30% transparency bach tban background wa3ra w t-khlli l-laaba baynin
       ctx.drawImage(splashImg, 0, 0, canvas.width, canvas.height);
       ctx.restore();
+    } else {
+      // Fallback color ila ma-t-loadatsh tswira
+      ctx.fillStyle = "#2e7d32";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
     // Wall Boundary
