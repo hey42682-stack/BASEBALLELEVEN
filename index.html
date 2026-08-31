@@ -47,8 +47,10 @@
       color: #fff;
     }
     .loading-splash-img {
-      width: 130px;
-      height: auto;
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 50%;
       margin-bottom: 20px;
       opacity: 0.95;
       filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
@@ -272,7 +274,7 @@
 </div>
 
 <script>
-  // Load Image for Canvas Background Gameplay (Transparent Splash)
+  // Load Image for Canvas Background Gameplay (Full Screen Size)
   const splashImg = new Image();
   splashImg.src = 'splash.png';
 
@@ -363,6 +365,14 @@
     ctx.fillStyle = "#2e7d32";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // --- FULL SCREEN BACKGROUND SPLASH IMAGE (Transparent) ---
+    if (splashImg.complete) {
+      ctx.save();
+      ctx.globalAlpha = 0.20; // 20% opacity bach tban khfifa w matgh6iuch 3la l-la3b
+      ctx.drawImage(splashImg, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
     // Wall Boundary
     ctx.fillStyle = "#1b5e20";
     ctx.beginPath();
@@ -381,14 +391,6 @@
     ctx.lineTo(360, 480);
     ctx.closePath();
     ctx.fill();
-
-    // --- TRANSPARENT SPLASH IMAGE IN GAMEPLAY (Under Pitcher/Field) ---
-    if (splashImg.complete) {
-      ctx.save();
-      ctx.globalAlpha = 0.25; // Transparent (25% opacity)
-      ctx.drawImage(splashImg, 145, 330, 150, 150);
-      ctx.restore();
-    }
 
     // BASES
     ctx.fillStyle = "#ffffff";
