@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Baseball Pro Championship</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background: #0d1117;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #app-container {
+      position: relative;
+      width: 100vw;
+      max-width: 440px;
+      height: 100vh;
+      max-height: 850px;
+      background: #161b22;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- LOADING SCREEN --- */
+    #loading-screen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #1a237e, #0d47a1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      color: #fff;
+    }
+    .loading-splash-img {
+      width: 130px;
+      height: auto;
+      margin-bottom: 20px;
+      opacity: 0.95;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
+      animation: pulse 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      100% { transform: scale(1.08); opacity: 1; }
+    }
+    .logo-title {
+      font-size: 32px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      margin-bottom: 5px;
+      color: #ffeb3b;
+    }
+    .logo-sub {
+      font-size: 14px;
+      letter-spacing: 4px;
+      opacity: 0.8;
+      margin-bottom: 40px;
+    }
+    .loader-bar {
+      width: 70%;
+      height: 10px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+    .loader-progress {
+      width: 0%;
+      height: 100%;
+      background: #ff9800;
+      border-radius: 20px;
+      transition: width 0.3s ease;
+    }
+
+    /* --- GAME OVER SCREEN --- */
+    #gameover-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.95);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 90;
+      color: #fff;
+      backdrop-filter: blur(5px);
+    }
+    .go-title {
+      font-size: 40px;
+      font-weight: 900;
+      color: #f44336;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 15px rgba(244,67,54,0.4);
+    }
+    .score-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 20px 40px;
+      border-radius: 16px;
+      text-align: center;
+      margin: 20px 0;
+    }
+    .final-score-val {
+      font-size: 48px;
+      font-weight: 900;
+      color: #ffca28;
+    }
+
+    /* --- GAME UI --- */
+    .scoreboard {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      right: 15px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 12px 20px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      color: #fff;
+      font-weight: 700;
+      z-index: 10;
+    }
+    .ui-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .ui-label { font-size: 10px; opacity: 0.7; letter-spacing: 1px; }
+    .ui-val { font-size: 20px; color: #4caf50; }
+    .ui-val-strike { color: #f44336; }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* --- CONTROLS BAR --- */
+    .controls {
+      position: absolute;
+      bottom: 25px;
+      left: 15px;
+      right: 15px;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+    .btn-main {
+      background: linear-gradient(180deg, #ff9800 0%, #e65100 100%);
+      color: #fff;
+      border: none;
+      flex: 2;
+      padding: 18px;
+      font-size: 20px;
+      font-weight: 900;
+      border-radius: 50px;
+      box-shadow: 0 6px 0 #9a3500, 0 10px 20px rgba(0,0,0,0.5);
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: transform 0.1s;
+    }
+    .btn-main:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #9a3500;
+    }
+    .btn-nav {
+      background: linear-gradient(180deg, #2196f3 0%, #1565c0 100%);
+      color: #fff;
+      border: none;
+      flex: 1;
+      padding: 18px;
+      font-size: 22px;
+      font-weight: 900;
+      border-radius: 50px;
+      box-shadow: 0 6px 0 #0d47a1, 0 10px 20px rgba(0,0,0,0.5);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.1s;
+    }
+    .btn-nav:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #0d47a1;
+    }
+
+    #hit-feedback {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 36px;
+      font-weight: 900;
+      font-style: italic;
+      color: #fff;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+      z-index: 20;
+      text-shadow: 0 4px 12px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+  
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <!-- Splash Image File from Repository -->
+    <img src="splash.png" class="loading-splash-img" alt="Splash">
+    <div class="logo-title">BASEBALL PRO</div>
+    <div class="logo-sub">CHAMPIONSHIP</div>
+    <div class="loader-bar">
+      <div class="loader-progress" id="progress"></div>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameover-screen">
+    <div class="go-title">OUT!</div>
+    <p style="opacity: 0.8;">GAME OVER</p>
+    <div class="score-card">
+      <div style="font-size: 12px; opacity: 0.7;">TOTAL SCORE</div>
+      <div class="final-score-val" id="final-score">0</div>
+    </div>
+    <button class="btn-main" style="flex: initial; width: 60%;" id="restart-btn">PLAY AGAIN</button>
+  </div>
+
+  <!-- HUD SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="ui-item">
+      <span class="ui-label">SCORE</span>
+      <span class="ui-val" id="score">0</span>
+    </div>
+    <div class="ui-item">
+      <span class="ui-label">STRIKES</span>
+      <span class="ui-val ui-val-strike" id="strikes">0/3</span>
+    </div>
+  </div>
+
+  <div id="hit-feedback">HOMERUN!</div>
+  
+  <canvas id="canvas"></canvas>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="btn-nav" id="move-left">◀</button>
+    <button class="btn-main" id="swing-btn">SWING!</button>
+    <button class="btn-nav" id="move-right">▶</button>
+  </div>
+</div>
+
+<script>
+  // Load Image for Canvas Background Gameplay (Transparent Splash)
+  const splashImg = new Image();
+  splashImg.src = 'splash.png';
+
+  // DOM Elements
+  const loadingScreen = document.getElementById('loading-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+  const progressBar = document.getElementById('progress');
+  const scoreEl = document.getElementById('score');
+  const strikesEl = document.getElementById('strikes');
+  const finalScoreEl = document.getElementById('final-score');
+  const hitFeedback = document.getElementById('hit-feedback');
+  const swingBtn = document.getElementById('swing-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const moveLeftBtn = document.getElementById('move-left');
+  const moveRightBtn = document.getElementById('move-right');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = 440;
+  canvas.height = 850;
+
+  // Fake Loading Logic
+  let loadVal = 0;
+  const loadInterval = setInterval(() => {
+    loadVal += Math.floor(Math.random() * 25) + 10;
+    if (loadVal >= 100) {
+      loadVal = 100;
+      clearInterval(loadInterval);
+      setTimeout(() => {
+        loadingScreen.style.opacity = '0';
+        loadingScreen.style.transition = 'opacity 0.5s ease';
+        setTimeout(() => {
+          loadingScreen.style.display = 'none';
+          initGame();
+        }, 500);
+      }, 300);
+    }
+    progressBar.style.width = loadVal + '%';
+  }, 150);
+
+  // Game Variables
+  let score = 0;
+  let strikes = 0;
+  let gameState = "IDLE"; // IDLE, PITCHING, HIT, END
+  
+  const pitcher = { x: 220, y: 240 };
+  const batter = { x: 220, y: 680 };
+  const ball = { x: 220, y: 240, radius: 9, vx: 0, vy: 0, active: false };
+  
+  let batAngle = -0.5;
+  let isSwinging = false;
+  const keysPressed = {};
+
+  // Fast Hold-to-Move Logic
+  const moveSpeed = 10; 
+  const minX = 130;
+  const maxX = 310;
+  let moveInterval = null;
+
+  function moveLeft() {
+    if (batter.x > minX) batter.x -= moveSpeed;
+  }
+
+  function moveRight() {
+    if (batter.x < maxX) batter.x += moveSpeed;
+  }
+
+  function startMove(dir) {
+    stopMove();
+    if (dir === 'left') moveLeft();
+    if (dir === 'right') moveRight();
+
+    moveInterval = setInterval(() => {
+      if (dir === 'left') moveLeft();
+      if (dir === 'right') moveRight();
+    }, 20); 
+  }
+
+  function stopMove() {
+    if (moveInterval) {
+      clearInterval(moveInterval);
+      moveInterval = null;
+    }
+  }
+
+  function renderField() {
+    // Outfield Grass
+    ctx.fillStyle = "#2e7d32";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Wall Boundary
+    ctx.fillStyle = "#1b5e20";
+    ctx.beginPath();
+    ctx.arc(220, 240, 230, Math.PI, 0, false);
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "#fbc02d";
+    ctx.stroke();
+
+    // DIRT INFIELD
+    ctx.fillStyle = "#a1887f";
+    ctx.beginPath();
+    ctx.moveTo(220, 700);
+    ctx.lineTo(80, 480);
+    ctx.lineTo(220, 280);
+    ctx.lineTo(360, 480);
+    ctx.closePath();
+    ctx.fill();
+
+    // --- TRANSPARENT SPLASH IMAGE IN GAMEPLAY (Under Pitcher/Field) ---
+    if (splashImg.complete) {
+      ctx.save();
+      ctx.globalAlpha = 0.25; // Transparent (25% opacity)
+      ctx.drawImage(splashImg, 145, 330, 150, 150);
+      ctx.restore();
+    }
+
+    // BASES
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(212, 290, 16, 16);
+    ctx.fillRect(85, 472, 16, 16);
+    ctx.fillRect(339, 472, 16, 16);
+    
+    // HOME PLATE
+    ctx.beginPath();
+    ctx.arc(220, 690, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function renderEntities() {
+    // Pitcher
+    ctx.fillStyle = "#d32f2f";
+    ctx.beginPath();
+    ctx.arc(pitcher.x, pitcher.y, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Batter
+    ctx.fillStyle = "#1976d2";
+    ctx.beginPath();
+    ctx.arc(batter.x - 32, batter.y, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bat
+    ctx.save();
+    ctx.translate(batter.x - 24, batter.y);
+    ctx.rotate(batAngle);
+    ctx.fillStyle = "#ffb74d";
+    ctx.fillRect(0, -6, 60, 12);
+    ctx.restore();
+  }
+
+  function renderBall() {
+    if (!ball.active) return;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#d32f2f";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function startPitch() {
+    if (gameState !== "IDLE") return;
+    gameState = "PITCHING";
+    ball.x = pitcher.x;
+    ball.y = pitcher.y;
+    ball.vy = 4.5 + Math.random() * 3.5;
+    ball.vx = (Math.random() - 0.5) * 3;
+    ball.active = true;
+  }
+
+  function swing() {
+    if (isSwinging || gameState === "END") return;
+    isSwinging = true;
+
+    let anim = setInterval(() => {
+      batAngle += 0.45;
+      if (batAngle >= 2.2) {
+        clearInterval(anim);
+        setTimeout(() => {
+          batAngle = -0.5;
+          isSwinging = false;
+        }, 100);
+      }
+    }, 16);
+
+    const batHitAreaMinX = batter.x - 50;
+    const batHitAreaMaxX = batter.x + 40;
+
+    if (gameState === "PITCHING" && ball.y >= 610 && ball.y <= 710 && ball.x >= batHitAreaMinX && ball.x <= batHitAreaMaxX) {
+      gameState = "HIT";
+      ball.vy = -(9 + Math.random() * 7);
+      ball.vx = (Math.random() - 0.5) * 12;
+
+      if (Math.abs(ball.vy) > 13) {
+        triggerFeedback("HOMERUN!!", "#ff4081");
+        score += 3;
+      } else {
+        triggerFeedback("GOOD HIT!", "#4caf50");
+        score += 1;
+      }
+      scoreEl.innerText = score;
+    }
+  }
+
+  function triggerFeedback(text, color) {
+    hitFeedback.innerText = text;
+    hitFeedback.style.color = color;
+    hitFeedback.style.opacity = '1';
+    hitFeedback.style.transform = 'translate(-50%, -50%) scale(1.2)';
+    setTimeout(() => {
+      hitFeedback.style.opacity = '0';
+      hitFeedback.style.transform = 'translate(-50%, -50%) scale(0.5)';
+    }, 900);
+  }
+
+  function update() {
+    if (keysPressed['ArrowLeft'] || keysPressed['KeyA']) moveLeft();
+    if (keysPressed['ArrowRight'] || keysPressed['KeyD']) moveRight();
+
+    if (gameState === "PITCHING") {
+      ball.y += ball.vy;
+      ball.x += ball.vx;
+
+      if (ball.y > 730) {
+        strikes++;
+        strikesEl.innerText = strikes + "/3";
+        triggerFeedback("STRIKE!", "#f44336");
+        
+        if (strikes >= 3) {
+          endGame();
+        } else {
+          resetRound();
+        }
+      }
+    } else if (gameState === "HIT") {
+      ball.y += ball.vy;
+      ball.x += ball.vx;
+
+      if (ball.y < -30 || ball.x < -30 || ball.x > 470) {
+        resetRound();
+      }
+    }
+  }
+
+  function resetRound() {
+    ball.active = false;
+    gameState = "IDLE";
+    setTimeout(startPitch, 1200);
+  }
+
+  function endGame() {
+    stopMove();
+    gameState = "END";
+    ball.active = false;
+    finalScoreEl.innerText = score;
+    gameoverScreen.style.display = 'flex';
+  }
+
+  function restartGame() {
+    score = 0;
+    strikes = 0;
+    batter.x = 220;
+    scoreEl.innerText = "0";
+    strikesEl.innerText = "0/3";
+    gameoverScreen.style.display = 'none';
+    gameState = "IDLE";
+    setTimeout(startPitch, 1000);
+  }
+
+  function initGame() {
+    setTimeout(startPitch, 800);
+    loop();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    renderField();
+    renderEntities();
+    renderBall();
+    update();
+    requestAnimationFrame(loop);
+  }
+
+  // --- CONTROLS LISTENERS ---
+  moveLeftBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startMove('left'); });
+  moveLeftBtn.addEventListener('mouseup', stopMove);
+  moveLeftBtn.addEventListener('mouseleave', stopMove);
+  moveLeftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startMove('left'); });
+  moveLeftBtn.addEventListener('touchend', stopMove);
+
+  moveRightBtn.addEventListener('mousedown', (e) => { e.preventDefault(); startMove('right'); });
+  moveRightBtn.addEventListener('mouseup', stopMove);
+  moveRightBtn.addEventListener('mouseleave', stopMove);
+  moveRightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startMove('right'); });
+  moveRightBtn.addEventListener('touchend', stopMove);
+
+  swingBtn.addEventListener('touchstart', (e) => { e.preventDefault(); swing(); });
+  swingBtn.addEventListener('click', (e) => { e.preventDefault(); swing(); });
+  restartBtn.addEventListener('click', restartGame);
+
+  window.addEventListener('keydown', (e) => {
+    keysPressed[e.code] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (gameState === "END") restartGame();
+      else swing();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keysPressed[e.code] = false;
+  });
+
+</script>
+</body>
+</html>
